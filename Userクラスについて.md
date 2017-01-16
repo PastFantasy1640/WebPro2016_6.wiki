@@ -11,7 +11,8 @@ usersテーブルを直に触らずとも大丈夫なようにするクラスで
 ## boolean isUniqueID()
 上記コンストラクタで指定されたidがユニークなものかどうかを判定します。
 
-### 戻り値true:ユニーク
+### 戻り値
+true:ユニーク
 
 ## boolean isValidPassword()
 パスワードが正常かどうかを返します。
@@ -28,10 +29,30 @@ true:正常
 ## User insertNewUser
 新しいユーザーとしてデータベースへ登録します。内部的に、上記3つの関数によりエラーチェックが行われた後、新しく登録されます。また、データベース関係の例外を投げるため、サーブレットを使ってる方々はcatchしてあげてください。また、正常に登録が出来れば、自動的にログイン処理されますので、`getLoginUser`関数で取得できるようになります。
 
+### 引数
+javax.servlet.http.HttpSession session : セッション本体。nullで無いことを保証してください。
+
 ### 例外
 SQLException, ClassNotFoundException
 
 ### 戻り値
 nullのときは登録に失敗しています。nullで無いときは、登録後の正式なデータ（uuidが実際の数字のもの）が返ります。
 
-##
+## User updateUser
+ユーザーをアップデートします。少し特殊な使い方をします。まず、変更を加味してUserインスタンスを生成してください。そして、そのインスタンスメソッドのupdateUserを呼び出し、引数に変更前のユーザー情報（uuidが正式なもの）を指定してください。また、passwordに""を指定するなど、isValidPasswordがfalseになるような文字列を入れた場合、saltやstretch_countは無視され、パスワードは変更されません。
+
+```
+User current_user = User.getLoginUser(session); //[NOTICE] not null
+User modifying_user = new User(current_user.id_, 13/*大学が変更になった*/, current.....);
+User modified_user = modifying_user.updateUser(current_user);
+//current_userは変更前
+//modifying_userは変更中の一時的なインスタンス
+//modified_userは変更後の正式なデータ
+```
+
+### 引数
+final User old_user
+
+### 例外
+SQLException, ClassNotFoundException
+
