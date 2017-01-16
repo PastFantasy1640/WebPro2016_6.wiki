@@ -39,7 +39,7 @@ SQLException, ClassNotFoundException
 nullのときは登録に失敗しています。nullで無いときは、登録後の正式なデータ（uuidが実際の数字のもの）が返ります。
 
 ## User updateUser
-ユーザーをアップデートします。少し特殊な使い方をします。まず、変更を加味してUserインスタンスを生成してください。そして、そのインスタンスメソッドのupdateUserを呼び出し、引数に変更前のユーザー情報（uuidが正式なもの）を指定してください。また、passwordに""を指定するなど、isValidPasswordがfalseになるような文字列を入れた場合、saltやstretch_countは無視され、パスワードは変更されません。
+ユーザーをアップデートします。少し特殊な使い方をします。まず、変更を加味してUserインスタンスを生成してください。そして、そのインスタンスメソッドのupdateUserを呼び出し、引数に変更前のユーザー情報（uuidが正式なもの）を指定してください。また、passwordに""を指定するなど、isValidPasswordがfalseになるような文字列を入れた場合、パスワードは変更されません。
 
 ```
 User current_user = User.getLoginUser(session); //[NOTICE] not null
@@ -53,6 +53,51 @@ User modified_user = modifying_user.updateUser(current_user);
 ### 引数
 final User old_user
 
+### 戻り値
+insertNewUserと同じく、変更後の正式なインスタンスを返す。
+
 ### 例外
 SQLException, ClassNotFoundException
 
+# staticなpublicメソッド
+## User authorizeUser
+パスワード認証をします。認証が通った場合はログイン処理まで行うので、getLoginUser関数でユーザーを取得できます。
+
+### 引数
+final String id, final String password_str, javax.servlet.http.HttpSession session
+
+### 戻り値
+insertNewUserと同じく、正式なインスタンスを返す。
+nullの場合、ログインに失敗しています。パスワードやIDが違う場合もこれです。
+
+### 例外
+SQLException, ClassNotFoundException
+
+## User getUserFromID
+主に他人のデータを取得するときに呼ばれる関数です。現段階はまだコアなデータはパスワード系ぐらいしかないですが、制限されたデータが返されます。現段階では、パスワードの情報は一切含まれないインスタンスを取得できます。
+
+### 引数
+final String id
+
+### 戻り値
+nullの場合は、idの指定ミスかなにかで取得に失敗しています。
+そうでないばあいは、id指定されたユーザーの制限されたインスタンスが返されます。
+
+### 例外
+throws SQLException, ClassNotFoundException
+
+## User getLoginUser
+現在ログイン中のユーザーを返します。sessionのnullチェックは内部で行っているので、引数のsessionはnullでも構いません。
+
+### 引数
+javax.servlet.http.HttpSession session
+
+### 戻り値
+現在ログインしているユーザーの情報をセッションから取得し、Userインスタンスとして返します。
+nullの場合は、sessionがそもそもnullか、誰もログインしていない状態を表します。
+
+## void logoutCurrentUser
+現在ログインしている場合は、ログアウトします。sessionはnullであっても構いません。また、誰もログインしていない状態でもこの関数を呼ぶことは可能です。何も動作をしません。
+
+### 引数
+javax.servlet.http.HttpSession session
