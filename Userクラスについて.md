@@ -101,3 +101,35 @@ nullの場合は、sessionがそもそもnullか、誰もログインしてい�
 
 ### 引数
 javax.servlet.http.HttpSession session
+
+# データベースに関して
+テーブル作成のクエリ
+
+```
+create table users (uuid int unique primary key auto_increment, id varchar(16) unique not null,university_id int not null,sex int not null,password varchar(64) not null, salt varchar(32) not null,stretch_count int not null, mail varchar(385), twitter varchar(16), facebook varchar(64), icon_id int);
+```
+
+## テストデータについて
+できれば新規登録をやってほしいけど、上手く動かないっていうときは、テスト段階ではDBへ直にinsertクエリを叩いてもいいですが…パスワードが少し複雑になっています。
+
+パスワード[Asdf123]のデータです
+
+```
+password=9ce95f446f7d074e2d9d491df14f03a2d24feb8adf8c7828a0e1b5ed178516ae
+salt=1484535834212
+stretch_count=1000
+```
+
+これで認証がとおる、はず、です。
+
+## 【裏話】パスワードの仕組みについて
+ユーザーテーブルに関して、パスワードは平文で保存していません。DBへパスワード保存するときの方法として、ぱっと見でパスワードがわからない、DB管理者であってもわからないような仕組みにすべきです。また、もしデータが漏洩した場合でも、できるだけクラックされるまでの時間をかせぐべきです。というわけで、今回のパスワード生成アルゴリズムは「平文のパスワードにsalt（塩）とpepper（胡椒）を追加して、stretch_count回数分SHA-256アルゴリズムにてハッシュを行っています。
+
+そうすることで、
+* パスワードが漏洩してもsaltが無事なら復元できない
+* データベースが漏洩してもpepperはソースコードに直書きしてあるため、ソースコードが無事なら復元できない
+* もしも全部漏洩してしまっても、stretch_count回遡るため時間を稼げる
+
+という算段です。1つの文字列に対する施行時間が1000倍になるため、全体のブルートフォースにかかる時間も1000倍になります。（実際1000も数が少ない）
+
+パスワード認証は同じアルゴリズムと同じsalt、pepper、stretch_countを使用することで、同じように暗号化が可能で、最終的なハッシュが一致したかどうかで認証できます。
